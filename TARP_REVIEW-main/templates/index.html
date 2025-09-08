@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Prediction - {{ location }}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="box wcont">
+            <div class="wm">
+                <div class="title">Current Weather - {{ location }}</div>
+                <div id="current-time">
+                    <span class="temp">{{ data_time }}</span>
+                </div>
+                <div class="temp-display">
+                    <img src="https://cdn-icons-png.flaticon.com/128/869/869869.png" alt="Sun Icon" class="weather-icon">
+                    <div class="temp-info">
+                        <span class="ctemp">{{ "%.1f"|format(predicted_temperature) }}°C</span>
+                        <div class="weather-type">
+                            <span>Mostly Clear</span>
+                            <span class="feellike">Feels like {{ "%.1f"|format(predicted_temperature) }}°C</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="weather-detail">The skies will mostly be clear, but the low will be evening. <br><span class="season-note">{{ season_note }}</span></div>
+            </div>
+        </div>
+
+        <div class="box graph-box">
+            <h3>Temperature Trend (Next {{ days }} Days in Vellore)</h3>
+            <canvas id="temperatureChart"></canvas>
+        </div>
+
+        <div class="box aqi">
+            <div class="aqi-content">
+                <div>AIR QUALITY INDEX (AQI) in Vellore</div>
+                <div class="aqi-gauge">
+                    <div class="gauge">
+                        <div class="gauge-background"></div>
+                        <div class="gauge-needle"></div>
+                        <div class="gauge-mask"></div>
+                    </div>
+                    <span class="aqi-value" style="color: {{ aqi_color }}">{{ "%.1f"|format(aqi_value) }}</span>
+                    <span class="aqi-label">{{ aqi_category }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="box uv">
+            <div class="uv-content">
+                <div>UV INDEX in Vellore</div>
+                <div class="uv-meter">
+                    <div class="uv-bar">
+                        <div class="uv-marker"></div>
+                    </div>
+                    <span class="uv-value">5</span>
+                    <span class="uv-desc">Moderate</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="box slider-container">
+            <h4 class="day7">{{ days }} Days Forecast - {{ location }}</h4>
+            <div class="slider">
+                {% for i in range(days) %}
+                <div class="sbox next">
+                    <div class="sbox-content">
+                        <img src="https://cdn-icons-png.flaticon.com/128/869/869869.png" alt="Forecast Icon" class="forecast-icon">
+                        <div>{{ data_times[i] }}<br>
+                            <span class="temp-high">{{ "%.1f"|format(forecast_high[i]) }}°</span><br>
+                            <span class="temp-low">{{ "%.1f"|format(forecast_low[i]) }}°</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        let labels = {{ data_times | tojson | safe }};
+        let temperatures = {{ predicted_temperatures | tojson | safe }};
+
+        // Ensure all temperatures are valid numbers, replace NaN with null for Chart.js
+        temperatures = temperatures.map(temp => {
+            return isNaN(temp) ? null : parseFloat(temp.toFixed(1));
+        }).filter(temp => temp !== null);
+
+        let cleanLabels = labels.slice(0, temperatures.length);
+
+        if (temperatures.length === 0) {
+            throw new Error("No valid temperature data available for charting in Vellore.");
+        }
+
+        var ctx = document.getElementById('temperatureChart').getContext('2d');
+        var temperatureChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: cleanLabels,
+                datasets: [{
+                    label: 'Predicted Temperature (°C) in Vellore',
+                    data: temperatures,
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        title: {
+                            display: true,
+                            text: 'Temperature (°C)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Date'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: {
+                            font: {
+                                size: 14
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+    </script>
+</body>
+</html>

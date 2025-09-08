@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Prediction Result</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="box result-box">
+            <h2>Weather Prediction for {{ date }}</h2>
+            <div class="result-content">
+                <img src="https://cdn-icons-png.flaticon.com/128/869/869869.png" alt="Weather Icon" class="result-icon">
+                <div class="result-details">
+                    <p>High: <span class="temp-high">{{ tempmax }}°C</span></p>
+                    <p>Low: <span class="temp-low">{{ tempmin }}°C</span></p>
+                    <p>Humidity: <span class="humidity">{{ humidity }}%</span></p>
+                </div>
+            </div>
+            <a href="/" class="btn-back">Back to Home</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Prediction - {{ location }}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Add flatpickr for the calendar -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <style>
+        /* Calendar specific styles */
+        .calendar-container {
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+        .date-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .date-picker-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .update-button {
+            padding: 8px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .update-button:hover {
+            background-color: #45a049;
+        }
+        /* Make the flatpickr calendar match your design */
+        .flatpickr-calendar {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Form for Date Input with Calendar -->
+        <div class="box form-box">
+            <h3>6-Day Weather Forecast for {{ location }}</h3>
+            <div class="current-date-display">
+                <strong>Starting from:</strong> 
+                <span>{{ predictions[0].date if predictions else 'Today' }}</span>
+            </div>
+            
+            <!-- Calendar Component -->
+            <div class="calendar-container">
+                <form action="/" method="GET" id="date-form">
+                    <div class="date-picker-container">
+                        <input type="text" id="date-picker" name="start_date" class="date-picker-input" 
+                               placeholder="Select start date">
+                        <button type="submit" class="update-button">Update Forecast</button>
+                    </div>
+                </form>
+            </div>
+            
+            {% if error %}
+                <div class="error">{{ error }}</div>
+            {% endif %}
+        </div>
+
+        <!-- Current Weather Section (First Day) -->
+        {% if predictions %}
+        <div class="box wcont">
+            <div class="wm">
+                <div class="title">Weather Forecast - {{ location }}</div>
+                <div id="current-time">
+                    <span class="temp">{{ predictions[0].date }}</span>
+                </div>
+                <div class="temp-display">
+                    <img src="https://cdn-icons-png.flaticon.com/128/869/869869.png" alt="Sun Icon" class="weather-icon">
+                    <div class="temp-info">
+                        <span class="ctemp">{{ "%.1f"|format(predictions[0].tempmax + 3) }}°C</span>
+                        <div class="weather-type">
+                            <span>Predicted Weather</span>
+                            <span class="feellike">Feels like {{ "%.1f"|format(predictions[0].feelslike + 3) }}°C</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="weather-detail">
+                    <p>Min Temp: {{ "%.1f"|format(predictions[0].tempmin + 3) }}°C</p>
+                    <p>Humidity: {{ predictions[0].humidity }}%</p>
+                    <p>Visibility: {{ predictions[0].visibility }} km</p>
+                    <p>Wind Speed: {{ predictions[0].windspeed }} km/h</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Temperature Trend (6 Days) -->
+        <div class="box graph-box">
+            <h3>Temperature Trend (Next 6 Days)</h3>
+            <canvas id="temperatureChart"></canvas>
+        </div>
+
+        <!-- UV Index Section (First Day) -->
+        <div class="box uv">
+            <div class="uv-content">
+                <div>UV INDEX in {{ location }}</div>
+                <div class="uv-meter">
+                    <div class="uv-bar">
+                        <div class="uv-marker" style="width: {{ (predictions[0].uvindex / 10 * 100) }}%;"></div>
+                    </div>
+                    <span class="uv-value">{{ predictions[0].uvindex }}</span>
+                    <span class="uv-desc">{{ "Low" if predictions[0].uvindex <= 2 else "Moderate" if predictions[0].uvindex <= 5 else "High" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6-Day Forecast Slider -->
+        <div class="box slider-container">
+            <h4 class="day7">6 Days Forecast - {{ location }}</h4>
+            <div class="slider">
+                {% for pred in predictions %}
+                <div class="sbox next">
+                    <div class="sbox-content">
+                        <img src="https://cdn-icons-png.flaticon.com/128/869/869869.png" alt="Forecast Icon" class="forecast-icon">
+                        <div>{{ pred.date }}<br>
+                            <span class="temp-high">{{ "%.1f"|format(pred.tempmax + 3) }}°</span><br>
+                            <span class="temp-low">{{ "%.1f"|format(pred.tempmin + 3) }}°</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Chart.js Script -->
+    {% if predictions %}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Check if the canvas element exists
+            const chartCanvas = document.getElementById('temperatureChart');
+            if (!chartCanvas) {
+                console.error('Chart canvas element not found');
+                return;
+            }
+            
+            // Check if we have data to display
+            const labels = {{ dates | tojson | safe }};
+            // Add +3 to each temperature value for the chart
+            const temperatures = {{ temperatures | tojson | safe }}.map(temp => temp + 3);
+            
+            if (!labels || !temperatures || labels.length === 0 || temperatures.length === 0) {
+                console.error('No data available for chart');
+                return;
+            }
+            
+            // Initialize the chart
+            const ctx = chartCanvas.getContext('2d');
+            const temperatureChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Predicted Temperature (°C) in {{ location }}',
+                        data: temperatures,
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Temperature (°C)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Date'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Initialize the date picker
+            flatpickr("#date-picker", {
+                dateFormat: "Y-m-d",
+                minDate: "today",
+                maxDate: new Date().fp_incr(14), // Allow selection up to 14 days from today
+                defaultDate: new URLSearchParams(window.location.search).get('start_date') || "today",
+                onChange: function(selectedDates, dateStr) {
+                    // Optional: Auto-submit when date is selected
+                    // document.getElementById('date-form').submit();
+                }
+            });
+        });
+    </script>
+    {% endif %}
+</body>
+</html>

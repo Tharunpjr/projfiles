@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error - Vellore Weather</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="box">
+            <h2>Error</h2>
+            <p>{{ error_message }}</p>
+            <p>Please create a weather-prediction.csv file with Vellore weather data in the same directory as this script. Example format:</p>
+            <pre>datetime,temp,tempmax,tempmin,humidity,windgust,windspeed,precip,precipprob,precipcover,snow,snowdepth,sealevelpressure,cloudcover
+2025-04-01 00:00:00,28.5,33.0,24.0,65.0,10.0,5.0,0.0,0.0,0.0,0.0,0.0,1013.0,20.0
+2025-04-02 00:00:00,29.0,34.5,23.5,62.0,12.0,6.0,0.0,0.0,0.0,0.0,0.0,1012.0,25.0</pre>
+        </div>
+    </div>
+</body>
+</html>
